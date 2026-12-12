@@ -8,10 +8,10 @@
     이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
+import argparse
 import csv
 
 import config
-
 
 def 읽기(경로):
     """CSV 파일을 읽어 사전 목록으로 돌려준다."""
@@ -94,7 +94,40 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 검색_결과_출력(집계, 검색어, 단위):
+    """입력한 음식종류의 합계, 건수, 최댓값을 출력한다."""
+    분류 = 검색어.strip()
+    if 분류 not in 집계:
+        print(f"검색 결과가 없습니다: {분류}")
+        return
+
+    통계 = 집계[분류]
+    print(f"[{분류} 검색 결과]")
+    print(f"합계: {통계['합계']:,} {단위}")
+    print(f"건수: {통계['건수']} 건")
+    print(f"최댓값: {통계['최댓값']:,} {단위}")
+
+
+def 집계_CSV_저장(집계, 설정):
+    """음식종류별 집계를 합계가 큰 순서로 CSV에 저장한다."""
+    파일명 = f"{설정['이름']}_집계.csv"
+    with open(파일명, "w", encoding="utf-8-sig", newline="") as 파일:
+        작성기 = csv.writer(파일)
+        작성기.writerow([설정["분류열"], "합계", "건수", "최댓값"])
+
+        for 분류 in sorted(집계, key=lambda 이름: 집계[이름]["합계"], reverse=True):
+            통계 = 집계[분류]
+            작성기.writerow([분류, 통계["합계"], 통계["건수"], 통계["최댓값"]])
+
+    return 파일명
+
+
 def main():
+    파서 = argparse.ArgumentParser(description="배달 주문 통계를 확인합니다.")
+    파서.add_argument("--find", metavar="음식종류", help="입력한 음식종류 검색")
+    파서.add_argument("--save", action="store_true", help="전체 집계를 CSV로 저장")
+    옵션 = 파서.parse_args()
+
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
@@ -107,7 +140,18 @@ def main():
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+    if 옵션.find is None and not 옵션.save:
+        분석하고_출력하기(남김, 설정)
+        return
+
+    집계 = 분류별_집계(남김)
+
+    if 옵션.find is not None:
+        검색_결과_출력(집계, 옵션.find, 설정["단위"])
+
+    if 옵션.save:
+        파일명 = 집계_CSV_저장(집계, 설정)
+        print(f"저장 완료: {파일명}")
 
 
 if __name__ == "__main__":

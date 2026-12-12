@@ -1,12 +1,10 @@
 # -*- coding: utf-8 -*-
-"""기록 CSV 를 읽어 분류별로 묶어 보는 프로그램.
+"""배달 주문 CSV를 정제하고 음식종류별 합계, 건수, 최댓값을 분석한다.
 
-실행
-    python3 main.py
-
-주의
-    이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
-    13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
+실행 예시
+    python main.py 배달주문
+    python main.py 배달주문 --find 피자
+    python main.py 배달주문 --save
 """
 import argparse
 import csv
@@ -124,11 +122,19 @@ def 집계_CSV_저장(집계, 설정):
 
 def main():
     파서 = argparse.ArgumentParser(description="배달 주문 통계를 확인합니다.")
+    파서.add_argument("도메인", nargs="?", default=config.사용할_도메인, choices=config.DOMAINS)
+    파서.add_argument(
+        "도메인",
+        nargs="?",
+        default=config.사용할_도메인,
+        choices=config.DOMAINS,
+        help="분석할 데이터 이름",
+    )
     파서.add_argument("--find", metavar="음식종류", help="입력한 음식종류 검색")
     파서.add_argument("--save", action="store_true", help="전체 집계를 CSV로 저장")
     옵션 = 파서.parse_args()
 
-    설정 = config.설정()
+    설정 = config.DOMAINS[옵션.도메인]
     print("=== %s 분석 ===" % 설정["이름"])
 
     행들 = 읽기(설정["파일"])
